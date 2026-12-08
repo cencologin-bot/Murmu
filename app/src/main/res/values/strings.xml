@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">MURMUR</string>
+    <string name="composer_hint">Escribe un comentario…</string>
+    <string name="publish">PUBLICAR</string>
+    <string name="author_anonymous">ANÓNIMO</string>
+    <string name="empty_wall">Aún no hay comentarios. Sé la primera persona en publicar.</string>
+    <string name="char_counter">%1$d/%2$d</string>
+    <string name="loading_wall">Cargando…</string>
+    <string name="msg_published">Comentario publicado</string>
+    <string name="err_empty">El comentario no puede estar vacío</string>
+    <string name="err_cooldown">Espera unos segundos antes de publicar de nuevo</string>
+    <string name="err_publish">No se pudo publicar. Revisa tu conexión e inténtalo de nuevo</string>
+    <string name="err_publish_timeout">Sin confirmación del servidor. Si hay conexión, tu comentario podría publicarse más tarde</string>
+    <string name="err_load">No se pudo cargar el muro</string>
+    <string name="action_retry">Reintentar</string>
+</resources>

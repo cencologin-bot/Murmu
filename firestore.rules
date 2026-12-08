@@ -1,0 +1,74 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Parametros (mantener sincronizados con gradle.properties) ----
+    function maxLen() { return 500; }          // murmur.maxCommentLength
+    function cooldownSeconds() { return 30; }  // murmur.postCooldownSeconds
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Privilegio administrativo: custom claim "admin" asignado SOLO desde un
+    // entorno de confianza con Firebase Admin SDK (ver admin/README.md).
+    // Los usuarios anonimos de la app nunca tienen este claim.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function rateLimitPath() {
+      return /databases/$(database)/documents/rateLimits/$(request.auth.uid);
+    }
+
+    function cooldownRespected() {
+      return !exists(rateLimitPath())
+        || request.time > get(rateLimitPath()).data.lastPostAt + duration.value(cooldownSeconds(), 's');
+    }
+
+    function validNewComment() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['content', 'createdAt', 'status'])
+        && d.keys().hasAll(['content', 'createdAt', 'status'])
+        && d.content is string
+        && d.content.size() >= 1
+        && d.content.size() <= maxLen()
+        && d.content.matches('(?s).*\\S.*')
+        && d.createdAt == request.time
+        && d.status == 'visible';
+    }
+
+    match /comments/{commentId} {
+      // El publico solo ve comentarios visibles. El admin ve todos.
+      allow read: if isSignedIn() && (resource.data.status == 'visible' || isAdmin());
+
+      // Crear: sesion (anonima o no), contenido valido, limite de frecuencia, y el
+      // lote debe actualizar tambien rateLimits/{uid} con la misma marca de tiempo.
+      allow create: if isSignedIn()
+        && validNewComment()
+        && cooldownRespected()
+        && getAfter(rateLimitPath()).data.lastPostAt == request.time;
+
+      // Moderacion: solo admin, y unicamente puede cambiar "status".
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['visible', 'hidden'];
+
+      allow delete: if isAdmin();
+    }
+
+    match /rateLimits/{uid} {
+      allow read: if false;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastPostAt'])
+        && request.resource.data.lastPostAt == request.time;
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
