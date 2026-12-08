@@ -23,8 +23,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # El runner ubuntu-latest ya incluye el Android SDK (ANDROID_HOME).
+      # Solo se aceptan las licencias para que AGP pueda descargar lo que falte.
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
 
       # Gradle 8.9 es el minimo que exige AGP 8.7.x. Se instala para poder
       # generar el wrapper si el repositorio todavia no lo incluye.
